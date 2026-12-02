@@ -20,3 +20,118 @@ document.getElementById('signin').onclick=async()=>{if(currentUser){if(!confirm(
 document.getElementById('toggle-register').onclick=()=>{registerMode=!registerMode;document.getElementById('authsubmit').textContent=registerMode?'Register':'Sign in';document.getElementById('toggle-register').textContent=registerMode?'Back to sign in':'Create student account';document.getElementById('loginmsg').textContent=registerMode?'Register a student account using your name, email, and password.':'';if(registerMode&&!document.getElementById('name-field')){const el=document.createElement('label');el.id='name-field';el.innerHTML='Full name<input name="full_name" required>';document.getElementById('authform').insertBefore(el,document.getElementById('authsubmit'));}if(!registerMode)document.getElementById('name-field')?.remove();};let formNameField=false;
 document.getElementById('authform').onsubmit=async e=>{e.preventDefault();const fd=new FormData(e.target);const payload={email:fd.get('email'),password:fd.get('password')};try{if(registerMode){payload.full_name=fd.get('full_name');const j=await api('auth/register.php',{method:'POST',body:JSON.stringify(payload)});msg(j.message);registerMode=false;document.getElementById('authsubmit').textContent='Sign in';document.getElementById('toggle-register').textContent='Create student account';document.getElementById('name-field')?.remove();}else{const j=await api('auth/login.php',{method:'POST',body:JSON.stringify(payload)});currentUser=j.data;login.close();updateAuthButtons();await loadListings();msg(j.message);}}catch(err){document.getElementById('loginmsg').textContent=err.message;}};
 loadMe().then(loadListings);
+
+let adminAccounts=[];
+let adminViewActive=false;
+const adminToggle=document.getElementById('admin-toggle');
+const adminView=document.getElementById('admin-view');
+const publicContent=document.getElementById('public-content');
+const originalUpdateAuthButtons=updateAuthButtons;
+
+function showAdminView(active){
+  if(active&&currentUser?.role!=='admin')return;
+  adminViewActive=active;
+  adminView.hidden=!active;
+  publicContent.hidden=active;
+  document.body.classList.toggle('admin-open',active);
+  if(active)loadAdminAccounts();
+}
+
+updateAuthButtons=function(){
+  originalUpdateAuthButtons();
+  const isAdmin=currentUser?.role==='admin';
+  adminToggle.hidden=!isAdmin;
+  if(!isAdmin&&adminViewActive)showAdminView(false);
+};
+
+function setAccountMessage(text,isError=false){
+  const el=document.getElementById('account-message');
+  el.textContent=text;
+  el.classList.toggle('error',isError);
+}
+
+function accountDate(value){
+  if(!value)return '—';
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?safe(value):date.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+}
+
+function renderAccounts(){
+  const query=document.getElementById('account-search').value.trim().toLowerCase();
+  const visible=adminAccounts.filter(user=>`${user.full_name||''} ${user.email||''} ${user.role||''}`.toLowerCase().includes(query));
+  document.getElementById('total-accounts').textContent=adminAccounts.length;
+  document.getElementById('student-accounts').textContent=adminAccounts.filter(user=>user.role==='student').length;
+  document.getElementById('staff-accounts').textContent=adminAccounts.filter(user=>user.role==='staff').length;
+  const rows=document.getElementById('account-rows');
+  rows.innerHTML=visible.map(user=>{
+    const initials=String(user.full_name||'?').trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0)).join('').toUpperCase();
+    const protectedAccount=user.role==='admin'||Number(user.id)===Number(currentUser?.id);
+    return `<tr><td><div class="person-cell"><span class="person-avatar">${safe(initials)}</span><span><span class="person-name">${safe(user.full_name)}</span><span class="person-email">${safe(user.email)}</span></span></div></td><td><span class="role-pill ${safe(user.role)}">${safe(user.role)}</span></td><td>${accountDate(user.created_at)}</td><td><button class="account-delete" type="button" data-account-id="${Number(user.id)}" ${protectedAccount?'disabled':''} title="${protectedAccount?'This account is protected':'Delete account'}">${protectedAccount?'Protected':'Delete'}</button></td></tr>`;
+  }).join('');
+  document.getElementById('accounts-empty').hidden=visible.length>0;
+  rows.querySelectorAll('[data-account-id]:not(:disabled)').forEach(button=>button.addEventListener('click',()=>deleteAccount(Number(button.dataset.accountId))));
+}
+
+async function loadAdminAccounts(){
+  if(currentUser?.role!=='admin')return;
+  const rows=document.getElementById('account-rows');
+  rows.innerHTML='<tr><td colspan="4">Loading accounts…</td></tr>';
+  document.getElementById('accounts-empty').hidden=true;
+  try{
+    const result=await api('auth/users.php');
+    adminAccounts=Array.isArray(result.data)?result.data:[];
+    renderAccounts();
+  }catch(error){
+    adminAccounts=[];
+    document.getElementById('total-accounts').textContent='—';
+    document.getElementById('student-accounts').textContent='—';
+    document.getElementById('staff-accounts').textContent='—';
+    rows.innerHTML=`<tr><td colspan="4">${safe(error.message)}</td></tr>`;
+    document.getElementById('accounts-empty').hidden=true;
+  }
+}
+
+async function deleteAccount(id){
+  const user=adminAccounts.find(account=>Number(account.id)===id);
+  if(!user||user.role==='admin'||id===Number(currentUser?.id))return;
+  if(!confirm(`Delete ${user.full_name}'s account permanently? Their reports and claims will also be deleted.`))return;
+  try{
+    const result=await api('auth/delete_user.php',{method:'POST',body:JSON.stringify({id})});
+    setAccountMessage(result.message||'Account deleted.');
+    await loadAdminAccounts();
+  }catch(error){
+    setAccountMessage(error.message,true);
+  }
+}
+
+adminToggle.addEventListener('click',()=>showAdminView(true));
+document.getElementById('admin-back').addEventListener('click',()=>showAdminView(false));
+document.getElementById('refresh-accounts').addEventListener('click',loadAdminAccounts);
+document.getElementById('account-search').addEventListener('input',renderAccounts);
+document.getElementById('account-form').addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(currentUser?.role!=='admin'){
+    setAccountMessage('Administrator access is required.',true);
+    return;
+  }
+  const form=event.currentTarget;
+  const data=new FormData(form);
+  const payload={
+    full_name:String(data.get('full_name')||'').trim(),
+    email:String(data.get('email')||'').trim(),
+    password:String(data.get('password')||''),
+    role:String(data.get('role')||'')
+  };
+  try{
+    const result=await api('auth/create_user.php',{method:'POST',body:JSON.stringify(payload)});
+    form.reset();
+    setAccountMessage(result.message||'Account created.');
+    await loadAdminAccounts();
+  }catch(error){
+    setAccountMessage(error.message,true);
+  }
+});
+window.refreshFoundrySession=async()=>{
+  await loadMe();
+  await loadListings();
+};

@@ -1,8 +1,168 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Foundry Lost & Found</title><link rel="stylesheet" href="styles.css"><script src="https://accounts.google.com/gsi/client" async defer></script></head><body>
-<header><h2>🔎 Foundry</h2><nav><a href="#">Browse</a><a href="#how">How it works</a></nav><button id="signin">Sign in</button><button id="myreports">My Reports</button><button id="open-report">＋ Report item</button></header>
-<section class="hero"><small>CAMPUS LOST & FOUND</small><h1>Find what’s missing.</h1><p>Search lost and found items posted around campus.</p><input id="search" placeholder="Search items, locations, descriptions…"><button id="searchbtn">Search</button></section>
-<div class="layout"><aside><h3>Filters</h3><button id="clear">Clear all</button><h4>Status</h4><label><input type="checkbox" name="status" value="Lost"> Lost</label><label><input type="checkbox" name="status" value="Found"> Found</label><h4>Category</h4><div id="categories"></div><h4>Location</h4><select id="location"><option value="">All locations</option><option>Library</option><option>Student Center</option><option>Science Building</option><option>Sports Complex</option><option>North Hall</option></select></aside><section class="results"><div class="row"><strong id="count"></strong><select id="sort"><option value="new">Most recent</option><option value="old">Oldest</option></select></div><div id="cards" class="cards"></div><p id="empty" hidden>No items match filters.</p></section></div>
-<dialog id="report"><form id="reportform"><input type="hidden" name="edit_id" id="edit_id"><button type="button" id="close" class="x">×</button><h2 id="reporttitle">Report an item</h2><label><input type="radio" name="kind" value="Lost" checked> Lost</label><label><input type="radio" name="kind" value="Found"> Found</label><label>Item name<input name="name" required></label><label>Category<select name="category" required><option value="">Choose</option><option>Electronics</option><option>Clothing</option><option>Accessories</option><option>Bags</option><option>Keys</option><option>Other</option></select></label><label>Location<select name="location" required><option value="">Choose</option><option>Library</option><option>Student Center</option><option>Science Building</option><option>Sports Complex</option><option>North Hall</option></select></label><label>Description<textarea name="description" required></textarea></label><button id="reportsubmit">Submit report</button></form></dialog>
-<dialog id="login"><button id="loginclose" class="x">×</button><h2>Sign in to Foundry</h2><form id="authform"><label>Email<input name="email" type="email" required></label><label>Password<input name="password" type="password" required minlength="8"></label><button type="submit" id="authsubmit">Sign in</button><button type="button" id="toggle-register" class="secondary">Create student account</button></form><p id="loginmsg"></p><hr><p>Or sign in with Google</p><div id="google-button"></div></dialog>
-<button class="ai-launch" id="chatopen">✦ Ask Foundry AI</button><section class="chat" id="chat"><div class="chathead">Foundry AI <button id="chatclose">×</button></div><div id="messages"><p class="bot">Hi! I can help you search listings or prepare an item report. What are you looking for?</p></div><form id="chatform"><input id="chatinput" placeholder="Ask about a lost item…" required><button>Send</button></form></section>
-<script src="js/config.js"></script><script src="js/app.js"></script><script src="js/google-auth.js"></script><script src="js/ai-assistant.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f4ef">
+  <title>Foundry — Campus Lost &amp; Found</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="Foundry home">
+      <span class="brand-mark">f.</span>
+      <span>foundry<span class="brand-period">.</span><small>CAMPUS LOST &amp; FOUND</small></span>
+    </a>
+    <nav class="main-nav" aria-label="Main navigation">
+      <a href="#">Explore</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <div class="header-actions">
+      <button id="admin-toggle" class="button button-quiet" type="button" hidden>Admin</button>
+      <button id="myreports" class="button button-quiet" type="button">My reports</button>
+      <button id="signin" class="button button-quiet" type="button">Sign in</button>
+      <button id="open-report" class="button button-dark" type="button"><span aria-hidden="true">＋</span> Report an item</button>
+    </div>
+  </header>
+
+  <main id="public-content">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot"></span> A little campus kindness goes a long way</div>
+        <h1 id="hero-title">Lost something?<br><span>Let’s find its way home.</span></h1>
+        <p>A shared space for the things we find, and the people hoping to find them.</p>
+        <div class="search-bar">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" placeholder="Try “blue water bottle” or “library”" aria-label="Search listings">
+          <button id="searchbtn" class="button button-dark" type="button">Search</button>
+        </div>
+        <div class="hero-note"><span aria-hidden="true">✳</span> Made for our campus, powered by each other.</div>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="art-sun"></div>
+        <div class="art-label">FOUND<br>TOGETHER</div>
+        <div class="art-bag">✦</div>
+        <div class="art-tag">a little<br>lost, a little<br>loved</div>
+        <div class="art-orbit"></div>
+      </div>
+    </section>
+
+    <section class="content-layout" aria-label="Browse found and lost items">
+      <aside class="filters">
+        <div class="section-kicker">YOUR SEARCH</div>
+        <div class="filter-heading"><h2>Filters</h2><button id="clear" class="text-button" type="button">Reset</button></div>
+        <div class="filter-group">
+          <h3>Looking for</h3>
+          <label class="check-row"><input type="checkbox" name="status" value="Lost"><span class="check-mark"></span>Lost item</label>
+          <label class="check-row"><input type="checkbox" name="status" value="Found"><span class="check-mark"></span>Found item</label>
+        </div>
+        <div class="filter-group">
+          <h3>Category</h3>
+          <div id="categories" class="category-options"></div>
+        </div>
+        <div class="filter-group">
+          <h3>Campus spot</h3>
+          <select id="location" aria-label="Filter by campus location">
+            <option value="">Everywhere on campus</option>
+            <option>Library</option><option>Student Center</option><option>Science Building</option>
+            <option>Sports Complex</option><option>North Hall</option>
+          </select>
+        </div>
+        <div class="aside-note"><span>✦</span><p>Found something? A quick report could make someone’s day.</p></div>
+      </aside>
+
+      <section class="listings" aria-labelledby="listing-title">
+        <div class="listing-topline">
+          <div><div class="section-kicker">THE COMMUNITY BOARD</div><h2 id="listing-title">Recently posted</h2></div>
+          <select id="sort" aria-label="Sort listings"><option value="new">Newest first</option><option value="old">Oldest first</option></select>
+        </div>
+        <div class="listing-meta"><strong id="count"></strong><span>Every item has a story. Let’s reunite it.</span></div>
+        <div id="cards" class="cards"></div>
+        <p id="empty" class="empty-state" hidden>No items match those filters. Try broadening your search.</p>
+      </section>
+    </section>
+    <section id="how" class="how-section">
+      <div><span class="section-kicker">THREE SMALL STEPS</span><h2>Good things find their way back.</h2></div>
+      <div class="how-steps"><div><span>01</span><h3>Look around</h3><p>Search recent reports or narrow it down by place and category.</p></div><div><span>02</span><h3>Share a find</h3><p>Sign in and post a few details so the right person can spot it.</p></div><div><span>03</span><h3>Reconnect</h3><p>Reach out and help a campus belonging make its way home.</p></div></div>
+    </section>
+  </main>
+
+  <main id="admin-view" class="admin-view" hidden>
+    <div class="admin-heading">
+      <div><div class="section-kicker">FOUNDRY / ADMINISTRATION</div><h1>People &amp; access</h1><p>Keep the campus community connected and in good hands.</p></div>
+      <button id="admin-back" class="button button-quiet" type="button">← Back to listings</button>
+    </div>
+    <div class="admin-stats" aria-label="Account totals">
+      <article><span>Total accounts</span><strong id="total-accounts">—</strong></article>
+      <article><span>Students</span><strong id="student-accounts">—</strong></article>
+      <article><span>Staff members</span><strong id="staff-accounts">—</strong></article>
+    </div>
+    <div class="admin-grid">
+      <section class="admin-card create-card">
+        <div class="section-kicker">NEW MEMBER</div><h2>Create an account</h2>
+        <p>Add a student or grant a staff member access to Foundry.</p>
+        <form id="account-form">
+          <label>Full name<input name="full_name" type="text" maxlength="100" autocomplete="name" placeholder="e.g. Alex Rivera" required></label>
+          <label>Email address<input name="email" type="email" maxlength="150" autocomplete="email" placeholder="alex@campus.edu" required></label>
+          <label>Temporary password<input name="password" type="password" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" required></label>
+          <label>Account type<select name="role" required><option value="student">Student</option><option value="staff">Staff</option></select></label>
+          <button class="button button-dark create-submit" type="submit">Create account <span aria-hidden="true">↗</span></button>
+          <p id="account-message" class="form-message" role="status" aria-live="polite"></p>
+        </form>
+      </section>
+      <section class="admin-card accounts-card">
+        <div class="accounts-heading"><div><div class="section-kicker">CAMPUS DIRECTORY</div><h2>Manage accounts</h2></div><button id="refresh-accounts" class="button button-quiet" type="button">↻ Refresh</button></div>
+        <label class="account-search"><span aria-hidden="true">⌕</span><input id="account-search" type="search" placeholder="Find a name or email" aria-label="Search accounts"></label>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>PERSON</th><th>ROLE</th><th>JOINED</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody id="account-rows"></tbody>
+          </table>
+        </div>
+        <p id="accounts-empty" class="empty-state" hidden>No accounts found.</p>
+        <p class="directory-note">Administrator accounts are protected from deletion.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="report" class="modal">
+    <form id="reportform">
+      <button type="button" id="close" class="modal-close" aria-label="Close">×</button>
+      <div class="section-kicker">HELP IT FIND ITS WAY</div><h2 id="reporttitle">Report an item</h2>
+      <input type="hidden" name="edit_id" id="edit_id">
+      <fieldset class="kind-select"><legend>What happened?</legend><label><input type="radio" name="kind" value="Lost" checked> I lost it</label><label><input type="radio" name="kind" value="Found"> I found it</label></fieldset>
+      <label>Item name<input name="name" required placeholder="What are we looking for?"></label>
+      <label>Category<select name="category" required><option value="">Choose a category</option><option>Electronics</option><option>Clothing</option><option>Accessories</option><option>Bags</option><option>Keys</option><option>Other</option></select></label>
+      <label>Campus spot<select name="location" required><option value="">Choose a location</option><option>Library</option><option>Student Center</option><option>Science Building</option><option>Sports Complex</option><option>North Hall</option></select></label>
+      <label>A few details<textarea name="description" required placeholder="Color, brand, where you last saw it…"></textarea></label>
+      <button id="reportsubmit" class="button button-dark modal-submit" type="submit">Submit report</button>
+    </form>
+  </dialog>
+
+  <dialog id="login" class="modal login-modal">
+    <button id="loginclose" class="modal-close" type="button" aria-label="Close">×</button>
+    <div class="section-kicker">WELCOME TO FOUNDRY</div><h2>Good to have you here.</h2><p class="modal-intro">Sign in to share a report or keep track of your finds.</p>
+    <form id="authform">
+      <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+      <label>Password<input name="password" type="password" autocomplete="current-password" required minlength="8"></label>
+      <button type="submit" id="authsubmit" class="button button-dark modal-submit">Sign in</button>
+      <button type="button" id="toggle-register" class="button button-quiet register-toggle">Create student account</button>
+    </form>
+    <p id="loginmsg" class="form-message" role="status" aria-live="polite"></p>
+    <div class="divider"><span>OR</span></div><div id="google-button"></div>
+  </dialog>
+
+  <button class="ai-launch" id="chatopen" type="button"><span>✳</span> Ask Foundry AI</button>
+  <section class="chat" id="chat" aria-label="Foundry AI assistant">
+    <div class="chathead">A little help <button id="chatclose" type="button" aria-label="Close chat">×</button></div>
+    <div id="messages"><p class="bot">Hi! I can help you search listings or prepare an item report. What are you looking for?</p></div>
+    <form id="chatform"><input id="chatinput" placeholder="Ask about a lost item…" required><button class="button button-dark" type="submit">Send</button></form>
+  </section>
+  <footer class="site-footer"><span>foundry<span class="brand-period">.</span></span><span>A little campus kindness goes a long way.</span></footer>
+  <script src="js/config.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/google-auth.js"></script>
+  <script src="js/ai-assistant.js"></script>
+</body>
+</html>

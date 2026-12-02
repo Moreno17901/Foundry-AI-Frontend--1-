@@ -10,6 +10,13 @@ HTML, CSS and JavaScript frontend for Campus Lost & Found.
 - Delete own report (`POST items/delete.php`). Admin/staff can edit/delete reports for moderation.
 - Register and sign in using the backend email/password API.
 
+## Administrator account management
+- Sign in with an administrator account to open the **Admin** console.
+- Create student and staff accounts (`POST auth/create_user.php`).
+- Retrieve and search the account directory (`GET auth/users.php`).
+- Delete student or staff accounts (`POST auth/delete_user.php`). Deleting an account also deletes its reports and claims; administrator accounts are protected.
+- The backend checks the administrator role for every operation. Do not expose a way to promote accounts to administrator from the public interface.
+
 Set API endpoint in `js/config.js`. Backend defaults to `http://localhost/LostFound-Backend/api`.
 
 Use Apache and visit `http://localhost/Foundry-AI-Frontend/`.
