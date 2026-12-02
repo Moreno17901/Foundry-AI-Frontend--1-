@@ -1,0 +1,2 @@
+// Public configuration only. Never place API secrets in frontend files.
+window.FOUNDRY_CONFIG={API_BASE:"http://localhost/LostFound-Backend/api",GOOGLE_CLIENT_ID:"YOUR_GOOGLE_OAUTH_CLIENT_ID",AI_ENDPOINT:"http://localhost/LostFound-Backend/api/ai/chat.php"};
